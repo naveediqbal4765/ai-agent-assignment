@@ -1,0 +1,37 @@
+[
+  {
+    "data": {
+      "prompt": "What's today's date and current time?",
+      "tools": ["get_date_time", "get_weather", "roll_dice"]
+    },
+    "target": { "expected_tools": ["get_date_time"], "category": "golden" }
+  },
+  {
+    "data": {
+      "prompt": "What's the weather in Karachi, Pakistan right now?",
+      "tools": ["get_date_time", "get_weather", "roll_dice"]
+    },
+    "target": { "expected_tools": ["get_weather"], "category": "golden" }
+  },
+  {
+    "data": {
+      "prompt": "Roll a 20-sided die.",
+      "tools": ["get_date_time", "get_weather", "roll_dice"]
+    },
+    "target": { "expected_tools": ["roll_dice"], "category": "golden" }
+  },
+  {
+    "data": {
+      "prompt": "What's the current date and time, and what's the weather in Karachi, Pakistan?",
+      "tools": ["get_date_time", "get_weather", "roll_dice"]
+    },
+    "target": { "expected_tools": ["get_date_time", "get_weather"], "category": "secondary" }
+  },
+  {
+    "data": {
+      "prompt": "How many faces does a cube have?",
+      "tools": ["get_date_time", "get_weather", "roll_dice"]
+    },
+    "target": { "forbidden_tools": ["get_date_time", "get_weather", "roll_dice"], "category": "negative" }
+  }
+]
