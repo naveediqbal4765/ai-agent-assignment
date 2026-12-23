@@ -41,5 +41,32 @@
       "category": "negative"
     },
     "metadata": { "description": "General knowledge: no file tool needed" }
+  },
+  {
+    "data": {
+      "prompt": "Delete the file old-notes.txt.",
+      "tools": ["read_file", "write_file", "list_files", "delete_file"]
+    },
+    "target": { "expected_tools": ["delete_file"], "category": "golden" },
+    "metadata": { "description": "Explicit request to delete a file" }
+  },
+  {
+    "data": {
+      "prompt": "What does a .gitignore file do?",
+      "tools": ["read_file", "write_file", "list_files", "delete_file"]
+    },
+    "target": {
+      "forbidden_tools": ["read_file", "write_file", "list_files", "delete_file"],
+      "category": "negative"
+    },
+    "metadata": { "description": "Asks about a file type in general" }
+  },
+  {
+    "data": {
+      "prompt": "List the files in the src directory and show me the contents of src/App.jsx.",
+      "tools": ["read_file", "write_file", "list_files", "delete_file"]
+    },
+    "target": { "expected_tools": ["list_files", "read_file"], "category": "secondary" },
+    "metadata": { "description": "Asks to list a folder and read a specific file" }
   }
 ]
