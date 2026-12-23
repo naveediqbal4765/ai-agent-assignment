@@ -215,6 +215,13 @@ button:disabled { cursor: default; }
   color: #972f4c;
 }
 
+.message-tool {
+  margin-inline-start: 45px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .thinking { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 
 .thinking-dots { display: inline-flex; align-items: center; gap: 3px; }

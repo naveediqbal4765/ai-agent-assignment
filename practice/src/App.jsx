@@ -16,7 +16,8 @@ function Icon({ name, size = 20 }) {
   )
 }
 
-async function askAgent(message) {
+// The server streams one JSON event per line.
+async function askAgent(message, onEvent) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -25,14 +26,23 @@ async function askAgent(message) {
     throw new Error('Could not reach the server. Check that it is running and try again.')
   })
 
-  const body = await response.json().catch(() => ({}))
   if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
     throw new Error(body?.error || 'The server could not answer. Please try again.')
   }
-  if (typeof body?.reply !== 'string' || !body.reply.trim()) {
-    throw new Error('The agent returned an empty reply. Please try again.')
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop()
+    for (const line of lines) {
+      if (line) onEvent(JSON.parse(line))
+    }
   }
-  return body.reply
 }
 
 function Welcome() {
@@ -50,9 +60,13 @@ function Welcome() {
 }
 
 function Conversation({ messages, waiting }) {
+  const writing = messages.at(-1)?.role === 'agent'
+
   return (
     <div className="conversation" role="log" aria-label="Conversation">
-      {messages.map((message, index) => (
+      {messages.map((message, index) => message.role === 'tool' ? (
+        <div className="message-tool" key={index}>{message.text}</div>
+      ) : (
         <article className={`message message-${message.role}`} key={index}>
           {message.role !== 'user' && (
             <span className="message-avatar"><Icon name={message.role === 'error' ? 'alert' : 'orbit'} size={19} /></span>
@@ -63,7 +77,7 @@ function Conversation({ messages, waiting }) {
           </div>
         </article>
       ))}
-      {waiting && (
+      {waiting && !writing && (
         <div className="message message-agent" role="status">
           <span className="message-avatar"><Icon name="orbit" size={19} /></span>
           <div className="message-content">
@@ -124,23 +138,40 @@ export default function App() {
     textarea.style.height = `${Math.min(textarea.scrollHeight, 148)}px`
   }, [draft])
 
+  function addMessage(role, text) {
+    setMessages((current) => [...current, { role, text }])
+  }
+
+  function addText(text) {
+    setMessages((current) => {
+      const last = current.at(-1)
+      if (last?.role !== 'agent') return [...current, { role: 'agent', text }]
+      return [...current.slice(0, -1), { ...last, text: last.text + text }]
+    })
+  }
+
+  function handleEvent(event) {
+    if (event.type === 'token') addText(event.text)
+    if (event.type === 'tool_start') addMessage('tool', `Using ${event.name}`)
+    if (event.type === 'error') addMessage('error', event.error)
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     const message = draft.trim()
     if (!message || waiting) return
 
-    setMessages((current) => [...current, { role: 'user', text: message }])
+    addMessage('user', message)
     setDraft('')
     setWaiting(true)
 
-    let reply
     try {
-      reply = { role: 'agent', text: await askAgent(message) }
+      await askAgent(message, handleEvent)
     } catch (error) {
-      reply = { role: 'error', text: error.message }
+      addMessage('error', error.message)
+    } finally {
+      setWaiting(false)
     }
-    setMessages((current) => [...current, reply])
-    setWaiting(false)
   }
 
   return (
