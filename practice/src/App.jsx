@@ -17,11 +17,11 @@ function Icon({ name, size = 20 }) {
 }
 
 // The server streams one JSON event per line.
-async function askAgent(message, onEvent) {
+async function askAgent(message, history, onEvent) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, history }),
   }).catch(() => {
     throw new Error('Could not reach the server. Check that it is running and try again.')
   })
@@ -161,12 +161,17 @@ export default function App() {
     const message = draft.trim()
     if (!message || waiting) return
 
+    // Only what was said goes in the history: not tool lines or errors.
+    const history = messages
+      .filter((m) => m.role === 'user' || m.role === 'agent')
+      .map(({ role, text }) => ({ role, text }))
+
     addMessage('user', message)
     setDraft('')
     setWaiting(true)
 
     try {
-      await askAgent(message, handleEvent)
+      await askAgent(message, history, handleEvent)
     } catch (error) {
       addMessage('error', error.message)
     } finally {
