@@ -12,6 +12,8 @@ Add your Gemini API key to `.env` in the repository root.
 GEMINI_API_KEY=your_key_here
 ```
 
+Set `FIRECRAWL_API_KEY` in the same `.env` file to enable web search and page reading.
+
 From the repository root, run the following commands.
 
 ```sh

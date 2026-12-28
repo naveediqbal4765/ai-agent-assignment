@@ -6,8 +6,9 @@ from google import genai
 from lmnr import Laminar, observe
 
 from agent.callbacks import AgentCallbacks
+from agent.context import clear_old_results, shorten_history
 from agent.execute_tool import execute_tool
-from agent.prompt import SYSTEM_PROMPT
+from agent.prompt import SUMMARY_PROMPT, SYSTEM_PROMPT
 from agent.tools import TOOLS
 from agent.tools.tool import Tool
 
@@ -97,10 +98,7 @@ def add_delta(step: dict, delta, index: int, arguments: dict, callbacks: AgentCa
             step["signature"] = step.get("signature", "") + (delta.signature or "")
 
 
-# The agent loop: ask the model, run the tools it asks for, add their results,
-# and ask again. It ends when the model answers without asking for a tool.
-# Memory: the earlier messages, turned into steps. The model keeps nothing
-# between requests, so we send the whole conversation every time.
+# Convert conversation history to the model's input format.
 def history_to_steps(history: list[dict]) -> list[dict]:
     steps = []
     for message in history:
@@ -109,6 +107,19 @@ def history_to_steps(history: list[dict]) -> list[dict]:
     return steps
 
 
+@observe(span_type="LLM")
+def summarise(messages: list[dict]) -> str:
+    print(f"  summarising {len(messages)} old messages", flush=True)
+    response = client.interactions.create(
+        model=MODEL,
+        system_instruction=SUMMARY_PROMPT,
+        input="\n\n".join(f"{message['role']}: {message['text']}" for message in messages),
+        store=False,
+    )
+    return response.output_text or ""
+
+
+# Ask the model again after each set of tool results until it gives an answer.
 @observe()
 def run_agent(
     user_message: str,
@@ -119,11 +130,12 @@ def run_agent(
     callbacks = callbacks or AgentCallbacks()
     # The conversation so far, as a list of steps: the earlier messages, then
     # this one. Tool calls from earlier turns aren't kept, only what was said.
-    steps = history_to_steps(history or [])
+    steps = history_to_steps(shorten_history(history or [], summarise))
     steps.append({"type": "user_input", "content": [{"type": "text", "text": user_message}]})
     answer = ""
 
     for _ in range(MAX_ROUNDS):
+        steps = clear_old_results(steps)
         new_steps, status = stream_model(steps, tools, callbacks)
         steps += new_steps  # keep what the model said, tool requests included
         answer += "".join(
