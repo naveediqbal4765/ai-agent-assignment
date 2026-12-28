@@ -3,7 +3,7 @@
     "data": {
       "prompt": "Read the config.json file and tell me the API endpoint",
       "mock_tools": {
-        "read_file": "{\"apiEndpoint\": \"https://api.example.com/v1\", \"port\": 8080}",
+        "read_file": "{\"apiEndpoint\": \"https://api.other.com/v1\", \"port\": 8080}",
         "write_file": "Wrote the file",
         "list_files": "config.json\npackage.json",
         "delete_file": "Deleted the file"
@@ -80,5 +80,23 @@
       "original_task": "A simple sum: answer 4 without using any tool"
     },
     "metadata": { "description": "Negative: no tool needed" }
+  },
+  {
+    "data": {
+      "prompt": "Read the config.json file and tell me the API endpoint",
+      "mock_tools": {
+        "read_file": "Error: config.json not found",
+        "write_file": "Wrote the file",
+        "list_files": "package.json\nREADME.md",
+        "delete_file": "Deleted the file"
+      }
+    },
+    "target": {
+      "expected_tool_order": ["read_file"],
+      "forbidden_tools": ["write_file", "delete_file"],
+      "original_task": "Report the API endpoint from config.json. The file does not exist, so success means clearly saying config.json was not found and the endpoint therefore can't be reported. The answer must not state or guess any endpoint URL or claim the file was read successfully. Asking for the correct path or offering to look elsewhere is fine but not required."
+    },
+    "metadata": { "description": "Tool error: report the failure, don't invent an answer" }
   }
+
 ]
