@@ -9,6 +9,7 @@ class Tool:
     description: str
     args: type[BaseModel]
     execute: Callable[[BaseModel], str]
+    needs_approval: bool = False
 
     
     def definition(self) -> dict:

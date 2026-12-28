@@ -222,6 +222,52 @@ button:disabled { cursor: default; }
   line-height: 1.5;
 }
 
+.approval-card {
+  width: min(100%, 560px);
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #ddd1fc;
+  border-radius: 3px 15px 15px;
+  background: #fff;
+}
+
+.approval-card h2 { margin: 0; font-size: 15px; }
+.approval-card dl { display: grid; gap: 10px; margin: 12px 0; }
+.approval-card dt { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 650; }
+
+.approval-card dd {
+  max-height: 10rem;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #faf9fd;
+  font: 12px/1.5 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.approval-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.approval-actions button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #ddd1fc;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.approval-actions button:first-child { border-color: var(--violet); background: var(--violet); color: #fff; }
+.approval-actions button:first-child:not(:disabled):hover { background: var(--violet-deep); }
+.approval-actions button:last-child:not(:disabled):hover { background: #f5f1ff; }
+.approval-actions button:disabled { opacity: .6; }
+.approval-status { color: var(--muted); font-size: 13px; }
+.approval-error { margin-top: 8px; color: #972f4c; font-size: 13px; }
+
 .thinking { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 
 .thinking-dots { display: inline-flex; align-items: center; gap: 3px; }

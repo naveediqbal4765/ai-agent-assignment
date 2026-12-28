@@ -156,7 +156,7 @@ def run_agent(
         # because the model can ask for several tools at once.
         for call in calls:
             callbacks.on_tool_call_start(call["name"], call["arguments"])
-            result = execute_tool(call["name"], call["arguments"], tools)
+            result = execute_tool(call["name"], call["arguments"], tools, callbacks.on_approval)
             print(f"  tool {call['name']}({call['arguments']}) -> {result}", flush=True)
             callbacks.on_tool_call_end(call["name"], result)
             steps.append(

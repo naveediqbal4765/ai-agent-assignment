@@ -45,6 +45,20 @@ async function askAgent(message, history, onEvent) {
   }
 }
 
+async function sendApproval(id, approved) {
+  const response = await fetch(`/api/approvals/${id}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approved }),
+  }).catch(() => {
+    throw new Error('Could not reach the server. Try sending your decision again.')
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(body.detail || 'The server could not record your decision.')
+  }
+}
+
 function Welcome() {
   return (
     <div className="welcome">
@@ -59,12 +73,61 @@ function Welcome() {
   )
 }
 
-function Conversation({ messages, waiting }) {
-  const writing = messages.at(-1)?.role === 'agent'
+const approvalTitles = {
+  write_file: 'Write to this file?',
+  append_file: 'Append text to this file?',
+  delete_file: 'Permanently delete this file?',
+}
+
+const approvalArguments = { path: 'Workspace path', content: 'Content' }
+
+const approvalDecisions = {
+  approved: 'Approved',
+  denied: 'Denied',
+  expired: 'Approval request expired',
+  closed: 'Approval request closed',
+}
+
+function ApprovalCard({ message, onApproval }) {
+  return (
+    <article className="message message-approval" aria-labelledby={`approval-${message.id}`}>
+      <span className="message-avatar"><Icon name="alert" size={19} /></span>
+      <div className="approval-card">
+        <h2 id={`approval-${message.id}`}>{approvalTitles[message.name] ?? `Allow ${message.name}?`}</h2>
+        <dl>
+          {Object.entries(message.args).map(([name, value]) => (
+            <div key={name}>
+              <dt>{approvalArguments[name] ?? name}</dt>
+              <dd>{String(value)}</dd>
+            </div>
+          ))}
+        </dl>
+        {message.decision ? (
+          <div className="approval-status" role="status">{approvalDecisions[message.decision]}</div>
+        ) : (
+          <>
+            <div className="approval-actions">
+              <button type="button" disabled={message.sending} onClick={() => onApproval(message.id, true)}>Allow</button>
+              <button type="button" disabled={message.sending} onClick={() => onApproval(message.id, false)}>Deny</button>
+            </div>
+            {message.error && <div className="approval-error" role="alert">{message.error}</div>}
+          </>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function Conversation({ messages, waiting, onApproval }) {
+  const last = messages.at(-1)
+  const writing = last?.role === 'agent'
+  const asking = last?.role === 'approval' && !last.decision
 
   return (
     <div className="conversation" role="log" aria-label="Conversation">
-      {messages.map((message, index) => message.role === 'tool' ? (
+      {messages.map((message, index) => message.role === 'approval' ? (
+        <ApprovalCard key={message.id} message={message} onApproval={onApproval} />
+      ) : message.role === 'tool' ? (
         <div className="message-tool" key={index}>{message.text}</div>
       ) : (
         <article className={`message message-${message.role}`} key={index}>
@@ -77,7 +140,7 @@ function Conversation({ messages, waiting }) {
           </div>
         </article>
       ))}
-      {waiting && !writing && (
+      {waiting && !writing && !asking && (
         <div className="message message-agent" role="status">
           <span className="message-avatar"><Icon name="orbit" size={19} /></span>
           <div className="message-content">
@@ -153,7 +216,27 @@ export default function App() {
   function handleEvent(event) {
     if (event.type === 'token') addText(event.text)
     if (event.type === 'tool_start') addMessage('tool', `Using ${event.name}`)
+    if (event.type === 'approval') {
+      const { id, name, args } = event
+      setMessages((current) => [...current, { role: 'approval', id, name, args }])
+    }
+    if (event.type === 'approval_resolved') updateApproval(event.id, { decision: event.decision })
     if (event.type === 'error') addMessage('error', event.error)
+  }
+
+  function updateApproval(id, details) {
+    setMessages((current) => current.map((message) =>
+      message.role === 'approval' && message.id === id ? { ...message, ...details } : message,
+    ))
+  }
+
+  async function handleApproval(id, approved) {
+    updateApproval(id, { sending: true, error: '' })
+    try {
+      await sendApproval(id, approved)
+    } catch (error) {
+      updateApproval(id, { sending: false, error: error.message })
+    }
   }
 
   async function handleSubmit(event) {
@@ -175,6 +258,9 @@ export default function App() {
     } catch (error) {
       addMessage('error', error.message)
     } finally {
+      setMessages((current) => current.map((entry) =>
+        entry.role === 'approval' && !entry.decision ? { ...entry, decision: 'closed' } : entry,
+      ))
       setWaiting(false)
     }
   }
@@ -189,7 +275,7 @@ export default function App() {
         <span className="model"><Icon name="spark" size={15} /> Gemini Flash Lite</span>
       </header>
       <div className="workspace-scroll" ref={scrollRef}>
-        {messages.length > 0 ? <Conversation messages={messages} waiting={waiting} /> : <Welcome />}
+        {messages.length > 0 ? <Conversation messages={messages} waiting={waiting} onApproval={handleApproval} /> : <Welcome />}
       </div>
       <Composer draft={draft} onChange={setDraft} onSubmit={handleSubmit} waiting={waiting} inputRef={inputRef} />
     </main>

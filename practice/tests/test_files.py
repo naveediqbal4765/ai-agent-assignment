@@ -4,8 +4,12 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
-from agent.execute_tool import execute_tool
+from agent.execute_tool import execute_tool as ask_and_execute
 from agent.tools import files
+
+
+def execute_tool(name: str, args: dict) -> str:
+    return ask_and_execute(name, args, approve=lambda name, args: True)
 
 
 class FileToolTests(TestCase):
@@ -66,6 +70,7 @@ class FileToolTests(TestCase):
                 self.assertIn(
                     "outside the workspace", execute_tool("append_file", {"path": path, "content": "x"})
                 )
+                self.assertIn("outside the workspace", execute_tool("delete_file", {"path": path}))
         self.assertIn("outside the workspace", execute_tool("list_files", {"path": ".."}))
         self.assertEqual(secret.read_text(encoding="utf-8"), "outside")
 

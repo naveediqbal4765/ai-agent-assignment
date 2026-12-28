@@ -8,32 +8,14 @@ from agent.tools import TOOLS
 from agent.tools.tool import Tool
 
 
-class PathArgs(BaseModel):
-    path: str = Field(description="The path of the file or folder")
-
-
-class WriteFileArgs(BaseModel):
-    path: str = Field(description="The path of the file to write")
-    content: str = Field(description="The text to put in the file")
-
-
 class RunCommandArgs(BaseModel):
     command: str = Field(description="The shell command to run")
 
 
-class NoArgs(BaseModel):
-    pass
-
-
-# Mocked tools: the model sees their names, descriptions and arguments, but
-# nothing ever runs. We only check which ones it asks for.
+# The evals can mock every registered tool using its real description and arguments.
 TOOL_DEFINITIONS: dict[str, tuple[str, type[BaseModel]]] = {
-    "read_file": ("Read the contents of a file", PathArgs),
-    "write_file": ("Write text to a file, creating it if needed", WriteFileArgs),
-    "list_files": ("List the files and folders in a folder", PathArgs),
-    "delete_file": ("Delete a file", PathArgs),
+    **{tool.name: (tool.description, tool.args) for tool in TOOLS.values()},
     "run_command": ("Run a shell command and return its output", RunCommandArgs),
-    "get_date_time": ("Get the current date and time", NoArgs),
 }
 
 client = genai.Client(
