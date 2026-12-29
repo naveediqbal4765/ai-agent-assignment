@@ -8,8 +8,8 @@ from agent.tools import TOOLS
 from agent.tools.tool import Tool
 
 DENIED = (
-    "Approval was not granted. The tool did not run. "
-    "Tell the user what happened and wait for new instructions."
+    "The user said no, so nothing was done. Don't try it again or look for another way. "
+    "Tell them it wasn't done and ask what they want instead."
 )
 
 
